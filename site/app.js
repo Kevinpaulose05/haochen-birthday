@@ -2,8 +2,7 @@
    Haochen's birthday — scene engine & puzzles
    ============================================================ */
 
-// ⚠️ EDIT ME: her portfolio URL
-const PORTFOLIO_URL = "https://REPLACE-WITH-HER-PORTFOLIO.example.com";
+const PORTFOLIO_URL = "https://kevinpaulose05.github.io/haochen-personal-website/";
 
 document.getElementById("portfolio-link").href = PORTFOLIO_URL;
 
@@ -563,7 +562,6 @@ const HAND_NAMES = [
 ];
 
 let pokerInit = false;
-let pokerPhase = "idle"; // idle | hold | done
 let deck = [];
 let hands = [[], [], []]; // 0: kevin, 1: valentine, 2: her
 let herWins = 0, rounds = 0;
@@ -619,15 +617,18 @@ function cmpScore(a, b) {
   return 0;
 }
 
-// which card indices an AI keeps
-function aiHolds(hand) {
-  const counts = {};
-  hand.forEach((c) => (counts[c.rank] = (counts[c.rank] || 0) + 1));
-  const { score } = evalHand(hand);
-  if (score[0] >= 4) return [0, 1, 2, 3, 4]; // made hand: stand pat
-  const paired = hand.map((c, i) => (counts[c.rank] >= 2 ? i : -1)).filter((i) => i >= 0);
-  if (paired.length) return paired;
-  return hand.map((c, i) => (RANK_VAL[c.rank] >= 11 ? i : -1)).filter((i) => i >= 0);
+// best 5-card hand out of 7 (hole + board)
+function best7(cards) {
+  let best = null;
+  for (let a = 0; a < 3; a++)
+    for (let b = a + 1; b < 4; b++)
+      for (let c = b + 1; c < 5; c++)
+        for (let d = c + 1; d < 6; d++)
+          for (let e = d + 1; e < 7; e++) {
+            const ev = evalHand([cards[a], cards[b], cards[c], cards[d], cards[e]]);
+            if (!best || cmpScore(ev.score, best.score) > 0) best = ev;
+          }
+  return best;
 }
 
 function cardEl(card, faceUp, mini) {
@@ -641,106 +642,161 @@ function cardEl(card, faceUp, mini) {
   return el;
 }
 
+let board = [];
+let pot = 30;
+let stage = "peek"; // peek | preflop | flop | turn | river | done
+
+const KEVIN_LINES = [
+  "kevin calls, pretending he has a plan.",
+  "kevin checks and sips his drink like a villain.",
+  "kevin squints at the board. checks.",
+  "kevin calls without looking. reckless.",
+];
+const VAL_LINES = [
+  "valentine sniffs his cards. calls.",
+  "valentine checks. his tail wags — is that a tell?",
+  "valentine chews the corner of a chip. checks.",
+  "valentine stares into your soul. calls anyway.",
+];
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+function setPot(v) {
+  pot = v;
+  document.getElementById("pot-display").textContent = `pot · ${pot}`;
+}
+
+function setMsg(html) {
+  document.getElementById("poker-msg").innerHTML = html;
+}
+
+function setAction(label, show = true) {
+  const b = document.getElementById("poker-action");
+  b.textContent = label;
+  b.style.display = show ? "" : "none";
+}
+
 function initPoker() {
   if (pokerInit) return;
   pokerInit = true;
-  document.getElementById("poker-draw").addEventListener("click", pokerDraw);
+  document.getElementById("poker-action").addEventListener("click", playStreet);
   document.getElementById("poker-again").addEventListener("click", newRound);
   newRound();
 }
 
 function newRound() {
   deck = freshDeck();
-  hands = [deck.splice(0, 5), deck.splice(0, 5), deck.splice(0, 5)];
-  pokerPhase = "hold";
+  hands = [deck.splice(0, 2), deck.splice(0, 2), deck.splice(0, 2)]; // kevin, valentine, her
+  board = deck.splice(0, 5);
+  stage = "peek";
   rounds++;
-
-  document.getElementById("poker-msg").textContent = "tap cards to hold · then draw";
-  document.getElementById("poker-draw").style.display = "";
+  setPot(30);
+  setMsg("blinds posted · tap your cards to peek");
+  setAction("", false);
   document.getElementById("poker-again").style.display = "none";
   ["opp-result-0", "opp-result-1", "you-result"].forEach(
     (id) => (document.getElementById(id).textContent = "")
   );
 
-  // opponents face down
+  // opponents' hole cards, face down
   [0, 1].forEach((o) => {
     const wrap = document.getElementById(`opp-cards-${o}`);
     wrap.innerHTML = "";
     hands[o].forEach((c) => wrap.appendChild(cardEl(c, false, true)));
   });
 
-  // her cards, interactive
+  // community cards, face down
+  const bw = document.getElementById("board-cards");
+  bw.innerHTML = "";
+  board.forEach((c) => bw.appendChild(cardEl(c, false, true)));
+
+  // her hole cards — tap to peek
   const wrap = document.getElementById("poker-cards");
   wrap.innerHTML = "";
   hands[2].forEach((c) => {
     const el = cardEl(c, false);
     el.addEventListener("click", () => {
-      if (pokerPhase !== "hold") return;
-      if (!el.classList.contains("flipped")) return;
-      el.classList.toggle("held");
+      if (stage !== "peek") return;
+      stage = "preflop";
+      [...wrap.children].forEach((x, i) => setTimeout(() => x.classList.add("flipped"), i * 200));
+      setTimeout(() => {
+        setMsg("your move, birthday girl.");
+        setAction("call 20");
+      }, 600);
     });
     wrap.appendChild(el);
   });
-  setTimeout(() => {
-    [...wrap.children].forEach((c, i) => setTimeout(() => c.classList.add("flipped"), i * 180));
-  }, 400);
 }
 
-function pokerDraw() {
-  if (pokerPhase !== "hold") return;
-  pokerPhase = "done";
+function flipBoard(from, to) {
+  const cards = [...document.getElementById("board-cards").children];
+  for (let i = from; i < to; i++) {
+    setTimeout(() => cards[i].classList.add("flipped"), (i - from) * 260);
+  }
+}
 
-  const wrap = document.getElementById("poker-cards");
-  const cards = [...wrap.children];
-  const held = cards.map((c) => c.classList.contains("held"));
+// one action button per street: she acts, the table reacts, dealer deals
+function playStreet() {
+  setAction("", false);
+  const seq = (lines, after) => {
+    setMsg(lines[0]);
+    setTimeout(() => setMsg(lines[1]), 950);
+    setTimeout(after, 1900);
+  };
 
-  // her draw
-  hands[2] = hands[2].map((c, i) => (held[i] ? c : deck.pop()));
-  // AI draws
-  [0, 1].forEach((o) => {
-    const keep = new Set(aiHolds(hands[o]));
-    hands[o] = hands[o].map((c, i) => (keep.has(i) ? c : deck.pop()));
-  });
-
-  // animate her replacements: flip down, swap face, flip up
-  cards.forEach((c, i) => { if (!held[i]) c.classList.remove("flipped"); });
-
-  setTimeout(() => {
-    wrap.innerHTML = "";
-    hands[2].forEach((c) => wrap.appendChild(cardEl(c, false)));
-    [...wrap.children].forEach((c, i) => setTimeout(() => c.classList.add("flipped"), i * 160));
-
-    // reveal opponents
+  if (stage === "preflop") {
+    stage = "flop";
+    setMsg("you call 20.");
+    setTimeout(() => seq([pick(KEVIN_LINES), pick(VAL_LINES)], () => {
+      setPot(60);
+      setMsg("the dealer burns one… and spreads the flop.");
+      flipBoard(0, 3);
+      setTimeout(() => setAction("check"), 1100);
+    }), 800);
+  } else if (stage === "flop") {
+    stage = "turn";
+    setMsg("you check, unreadable.");
+    setTimeout(() => seq([pick(KEVIN_LINES), pick(VAL_LINES)], () => {
+      setMsg("the turn.");
+      flipBoard(3, 4);
+      setTimeout(() => setAction("check"), 700);
+    }), 800);
+  } else if (stage === "turn") {
+    stage = "river";
+    setMsg("you check again. ice cold.");
+    setTimeout(() => seq([pick(KEVIN_LINES), pick(VAL_LINES)], () => {
+      setMsg("…and the river.");
+      flipBoard(4, 5);
+      setTimeout(() => setAction("showdown ♠"), 700);
+    }), 800);
+  } else if (stage === "river") {
+    stage = "done";
+    setMsg("cards on the table. everyone show.");
+    // reveal opponents' hole cards
     [0, 1].forEach((o) => {
-      const ow = document.getElementById(`opp-cards-${o}`);
-      ow.innerHTML = "";
-      hands[o].forEach((c) => ow.appendChild(cardEl(c, false, true)));
-      [...ow.children].forEach((c, i) =>
-        setTimeout(() => c.classList.add("flipped"), 900 + o * 500 + i * 140)
+      [...document.getElementById(`opp-cards-${o}`).children].forEach((c, i) =>
+        setTimeout(() => c.classList.add("flipped"), 500 + o * 450 + i * 200)
       );
     });
-
-    setTimeout(showdown, 2400);
-  }, 650);
+    setTimeout(showdown, 2000);
+  }
 }
 
 function showdown() {
-  const evals = hands.map(evalHand);
+  const evals = hands.map((h) => best7([...h, ...board]));
   document.getElementById("opp-result-0").textContent = evals[0].name.toLowerCase();
   document.getElementById("opp-result-1").textContent = evals[1].name.toLowerCase();
   document.getElementById("you-result").textContent = evals[2].name.toLowerCase();
 
   const best = evals.reduce((b, e) => (cmpScore(e.score, b.score) > 0 ? e : b), evals[0]);
   const winners = evals.map((e) => cmpScore(e.score, best.score) === 0);
-  const msg = document.getElementById("poker-msg");
 
   let text;
   if (winners[2] && !winners[0] && !winners[1]) {
     herWins++;
-    text = `<span class="big">you win — ${evals[2].name}. ♥</span>the pot slides your way. naturally.`;
+    text = `<span class="big">you win — ${evals[2].name}. ♥</span>${pot} chips slide your way. naturally.`;
     burstConfetti(80);
   } else if (winners[2]) {
-    text = `<span class="big">split pot.</span>a tie? on your birthday? the deck will be spoken to.`;
+    text = `<span class="big">split pot.</span>a chop? on your birthday? the deck will be spoken to.`;
   } else if (winners[1]) {
     text = `<span class="big">valentine wins — ${evals[1].name}. 🐶</span>he can't even shuffle. demand a rematch.`;
   } else {
@@ -750,9 +806,8 @@ function showdown() {
     text += `<br>A ROYAL FLUSH?! 1 in 649,740. of course it's you.`;
     burstConfetti(200);
   }
-  msg.innerHTML = text + `<br><span style="opacity:0.6">score: you ${herWins} · the table ${rounds - herWins}</span>`;
+  setMsg(text + `<br><span style="opacity:0.6">score: you ${herWins} · the table ${rounds - herWins}</span>`);
 
-  document.getElementById("poker-draw").style.display = "none";
   document.getElementById("poker-again").style.display = "";
   document.getElementById("poker-continue").style.display = "";
 }

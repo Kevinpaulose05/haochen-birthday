@@ -26,17 +26,15 @@ Then open http://localhost:8123
 9. **The gem** — tap-through: capable / badass / confident / quick-witted / well-spoken / stylish / dripped out / kind
 10. **The promotion** — her new business card (Registered Investment Advisor), recreated in HTML
 11. **The Potato Fishing Derby** — tap-to-cast pond game; catch 5 potatoes
-12. **Poker night** — real 5-card draw vs Kevin and Valentine, replayable
+12. **Poker night** — one full hand of Texas hold'em vs Kevin and Valentine (blinds, flop, turn, river), replayable
 13. **Parents** — the thank-you for being there through everything
 14. **Valentine & co.** — Valentine, Doobie, Abby, Cali, DeeDee
 15. **Two worlds collide** — her mom, Esther & Vincent, his parents
 16. **Finale** — crack the two boiled eggs → 生日快乐 + confetti + portfolio link
 
-## ✏️ Two things to edit before showing her
+## ✏️ One thing to verify before showing her
 
-1. **Portfolio URL** — top of `site/app.js`:
-   `const PORTFOLIO_URL = "..."` (currently a placeholder)
-2. **Her name characters** — `site/index.html` uses **刘昊晨**.
+1. **Her name characters** — `site/index.html` uses **刘昊晨**.
    Verify these are her actual characters (Haochen has several possible spellings,
    e.g. 浩辰 / 昊晨 / 浩晨) and correct if needed — also update the seal character
    (`<span class="seal">晨</span>`) and the finale if you change it.
