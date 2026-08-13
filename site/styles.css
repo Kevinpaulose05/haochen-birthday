@@ -150,6 +150,31 @@ h2 {
 .btn.ghost { opacity: 0.6; font-size: 0.68rem; padding: 0.6rem 1.4rem; margin-top: 1.2rem; }
 .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
 
+/* ---------- back button ---------- */
+
+#back-btn {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 200;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: rgba(30, 22, 19, 0.7);
+  border: 1px solid rgba(243, 234, 217, 0.25);
+  color: var(--cream-dim);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  backdrop-filter: blur(4px);
+}
+#back-btn:hover {
+  border-color: var(--raspberry);
+  color: var(--raspberry);
+  transform: translateX(-2px);
+}
+#back-btn.hidden { display: none; }
+
 /* ---------- film strip progress ---------- */
 
 #progress {
@@ -183,6 +208,8 @@ h2 {
 }
 #progress .frame::before { top: -0px; }
 #progress .frame::after { bottom: 0px; }
+#progress .frame.visitable { pointer-events: auto; cursor: pointer; }
+#progress .frame.visitable:hover { border-color: var(--raspberry); transform: translateY(-2px); }
 #progress .frame.done { background: rgba(212, 169, 92, 0.45); border-color: var(--gold); }
 #progress .frame.current { background: var(--raspberry); border-color: var(--raspberry); box-shadow: 0 0 12px rgba(216, 79, 111, 0.7); }
 

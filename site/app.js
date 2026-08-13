@@ -29,16 +29,22 @@ const SCENES = [
 ];
 
 let current = 0;
+let maxVisited = 0;
 
 const progressEl = document.getElementById("progress");
-SCENES.forEach(() => {
+SCENES.forEach((_, idx) => {
   const f = document.createElement("div");
   f.className = "frame";
+  f.addEventListener("click", () => {
+    if (idx <= maxVisited && idx !== current) showScene(idx);
+  });
   progressEl.appendChild(f);
 });
 
 function showScene(i) {
   current = i;
+  maxVisited = Math.max(maxVisited, i);
+  document.getElementById("back-btn").classList.toggle("hidden", i === 0);
   document.querySelectorAll(".scene").forEach((s) => s.classList.remove("active"));
   const scene = document.getElementById(SCENES[i]);
   scene.classList.add("active");
@@ -51,6 +57,7 @@ function showScene(i) {
   [...progressEl.children].forEach((f, idx) => {
     f.classList.toggle("done", idx < i);
     f.classList.toggle("current", idx === i);
+    f.classList.toggle("visitable", idx <= maxVisited && idx !== i);
   });
   if (SCENES[i] === "scene-paintings") initPaintings();
   if (SCENES[i] === "scene-gem") initGem();
@@ -65,6 +72,10 @@ function nextScene() {
 document.querySelectorAll("[data-next]").forEach((btn) =>
   btn.addEventListener("click", nextScene)
 );
+
+document.getElementById("back-btn").addEventListener("click", () => {
+  if (current > 0) showScene(current - 1);
+});
 
 /* ---------- 3. the morning-ritual gate ---------- */
 
@@ -221,13 +232,32 @@ function initPaintings() {
   if (paintingsInit) return;
   paintingsInit = true;
   paintingIdx = 0;
+  document.getElementById("painting-solve").addEventListener("click", autoSolvePainting);
   startPainting();
+}
+
+let autoSolving = false;
+
+function autoSolvePainting() {
+  if (solvedLock || autoSolving) return;
+  autoSolving = true;
+  selTile = -1;
+  const step = () => {
+    const pos = perm.findIndex((v, i) => v !== i);
+    if (pos === -1 || solvedLock) { autoSolving = false; return; }
+    tapTile(pos);           // select the misplaced tile
+    tapTile(perm.indexOf(pos)); // swap it home
+    setTimeout(step, 260);
+  };
+  step();
 }
 
 function startPainting() {
   perm = shuffledPerm(GRID * GRID);
   selTile = -1;
   solvedLock = false;
+  autoSolving = false;
+  document.getElementById("painting-solve").style.display = "";
   document.getElementById("painting-label").textContent = "";
   document.getElementById("painting-choices").innerHTML = "";
   document.getElementById("painting-progress").textContent =
@@ -267,6 +297,7 @@ function tapTile(pos) {
 
 function paintingSolved() {
   solvedLock = true;
+  document.getElementById("painting-solve").style.display = "none";
   renderTiles();
   document.querySelector("#painting-stage .puzzle-grid").classList.add("solved");
   const p = PAINTINGS[paintingIdx];
