@@ -328,6 +328,7 @@ h2 {
   flex-wrap: wrap;
   gap: 1.2rem;
   justify-content: center;
+  align-items: center;
   margin-top: 2.2rem;
 }
 .photo-wall .polaroid { max-width: min(250px, 70vw); }
@@ -561,9 +562,59 @@ h2 {
   width: clamp(34px, 9vw, 52px);
   cursor: default;
 }
+.card.mucked { opacity: 0.3; filter: grayscale(0.6); }
 .cards.mini .card .rank { font-size: clamp(0.85rem, 2.6vw, 1.15rem); }
 .cards.mini .card .suit { font-size: clamp(0.75rem, 2.2vw, 1rem); margin-top: 2px; }
 .you-row .cards { margin-top: 0.6rem; }
+
+/* poker layout with side log */
+.poker-layout {
+  display: flex;
+  gap: 1.4rem;
+  align-items: stretch;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+}
+.poker-layout .poker-table { margin-top: 0; flex: 1 1 340px; max-width: 560px; }
+.poker-log {
+  flex: 0 1 210px;
+  min-width: 180px;
+  max-height: 480px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: var(--chocolate-2);
+  border: 1px solid rgba(212, 169, 92, 0.25);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+}
+.log-title {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.7rem;
+}
+#poker-log-lines {
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.log-line {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--cream-dim);
+}
+.log-line.log-divider {
+  color: var(--raspberry);
+  letter-spacing: 0.2em;
+  margin-top: 0.4rem;
+}
 
 .board-row {
   display: flex;
@@ -634,6 +685,141 @@ h2 {
   color: #1a1a1e;
 }
 .biz-brand strong { font-weight: 800; }
+
+/* ---------- the commissions ---------- */
+
+.portrait-row {
+  display: flex;
+  gap: 2.2rem;
+  justify-content: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-top: 2.4rem;
+}
+
+/* storybook / painted still */
+.ghibli-frame {
+  background: #f6efdd;
+  border-radius: 8px;
+  padding: 14px 14px 0;
+  max-width: min(320px, 84vw);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  transform: rotate(-1.5deg);
+  transition: transform 0.4s ease;
+}
+.ghibli-frame:hover { transform: rotate(0deg) scale(1.02); }
+.ghibli-img {
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+  line-height: 0;
+}
+.ghibli-img img {
+  width: 100%;
+  display: block;
+  filter: url(#painterly) saturate(1.28) brightness(1.03);
+  transform: scale(1.02); /* hide displaced edges */
+}
+.ghibli-img::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 210, 130, 0.14), rgba(255, 255, 255, 0) 40%, rgba(110, 150, 190, 0.1));
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+.ghibli-frame figcaption {
+  padding: 0.9rem 0.3rem 1rem;
+  text-align: center;
+}
+.ghibli-title {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  color: #4a3b30;
+}
+.ghibli-sub {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #9a8a76;
+  margin-top: 0.35rem;
+}
+
+/* comic book cover */
+.comic-frame {
+  position: relative;
+  background: #f2c94c;
+  border: 5px solid #16130f;
+  border-radius: 6px;
+  padding: 12px 12px 16px;
+  max-width: min(300px, 84vw);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  transform: rotate(1.8deg);
+  transition: transform 0.4s ease;
+  background-image: radial-gradient(rgba(180, 40, 30, 0.22) 1.2px, transparent 1.3px);
+  background-size: 7px 7px;
+}
+.comic-frame:hover { transform: rotate(0deg) scale(1.02); }
+.comic-masthead {
+  font-family: "Arial Black", "Avenir Next Heavy", var(--sans);
+  font-weight: 900;
+  font-size: clamp(1.5rem, 5.5vw, 2.05rem);
+  letter-spacing: 0.03em;
+  color: #c62828;
+  text-shadow: 2px 2px 0 #16130f;
+  text-align: center;
+  line-height: 1.05;
+  padding: 0.35rem 0.4rem 0;
+  white-space: nowrap;
+}
+.comic-issue {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #16130f;
+  text-align: center;
+  margin: 0.55rem 0 0.85rem;
+}
+.comic-img {
+  position: relative;
+  border: 3px solid #16130f;
+  overflow: hidden;
+  line-height: 0;
+}
+.comic-img img {
+  width: 100%;
+  display: block;
+  filter: contrast(1.35) saturate(1.75) brightness(1.05);
+}
+.comic-img::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(20, 16, 14, 0.5) 1px, transparent 1.4px);
+  background-size: 5px 5px;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+.comic-burst {
+  position: absolute;
+  right: -14px;
+  bottom: 34px;
+  background: #fdd835;
+  color: #16130f;
+  font-family: "Arial Black", var(--sans);
+  font-size: 0.66rem;
+  line-height: 1.2;
+  text-transform: uppercase;
+  padding: 1.1rem 0.9rem;
+  transform: rotate(8deg);
+  clip-path: polygon(50% 0%, 61% 12%, 76% 5%, 79% 21%, 95% 21%, 89% 36%, 100% 45%, 88% 55%, 95% 70%, 79% 71%, 76% 87%, 61% 80%, 50% 92%, 39% 80%, 24% 87%, 21% 71%, 5% 70%, 12% 55%, 0% 45%, 11% 36%, 5% 21%, 21% 21%, 24% 5%, 39% 12%);
+}
 
 /* potato pond */
 .pond-wrap {

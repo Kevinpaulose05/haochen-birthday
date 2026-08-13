@@ -18,6 +18,7 @@ const SCENES = [
   "scene-paintings",
   "scene-artist",
   "scene-gem",
+  "scene-portraits",
   "scene-promotion",
   "scene-fishing",
   "scene-poker",
@@ -331,7 +332,7 @@ const GEMS = [
   { img: "IMG_4673.jpg", word: "stylish.", cap: "hallway = runway" },
   { img: "IMG_6541.jpg", word: "always dripped out.", cap: "getting ready is also art" },
   { img: "FullSizeRender.jpg", word: "I said DRIPPED. OUT.", cap: "the elevator agrees" },
-  { img: "IMG_3039.jpg", word: "and kind. so kind.", cap: "she writes back, always" },
+  { img: "IMG_3039.jpg", word: "and kind. so kind.", cap: "the SF letter still lives in my drawer" },
   { img: "IMG_4370.jpg", word: "in summary: a gem. 💎", cap: "rare. certified." },
 ];
 
@@ -617,17 +618,20 @@ function cmpScore(a, b) {
   return 0;
 }
 
-// best 5-card hand out of 7 (hole + board)
-function best7(cards) {
+// best 5-card hand out of 5–7 cards (hole + any number of board cards)
+function bestHand(cards) {
+  const n = cards.length;
+  if (n === 5) return evalHand(cards);
   let best = null;
-  for (let a = 0; a < 3; a++)
-    for (let b = a + 1; b < 4; b++)
-      for (let c = b + 1; c < 5; c++)
-        for (let d = c + 1; d < 6; d++)
-          for (let e = d + 1; e < 7; e++) {
-            const ev = evalHand([cards[a], cards[b], cards[c], cards[d], cards[e]]);
-            if (!best || cmpScore(ev.score, best.score) > 0) best = ev;
-          }
+  for (let mask = 0; mask < 1 << n; mask++) {
+    let bits = mask, count = 0;
+    while (bits) { count += bits & 1; bits >>= 1; }
+    if (count !== 5) continue;
+    const combo = [];
+    for (let i = 0; i < n; i++) if (mask & (1 << i)) combo.push(cards[i]);
+    const ev = evalHand(combo);
+    if (!best || cmpScore(ev.score, best.score) > 0) best = ev;
+  }
   return best;
 }
 
@@ -644,21 +648,24 @@ function cardEl(card, faceUp, mini) {
 
 let board = [];
 let pot = 30;
-let stage = "peek"; // peek | preflop | flop | turn | river | done
+let folded = [false, false, false]; // kevin, valentine, her
+let inHand = false;
 
-const KEVIN_LINES = [
-  "kevin calls, pretending he has a plan.",
-  "kevin checks and sips his drink like a villain.",
-  "kevin squints at the board. checks.",
-  "kevin calls without looking. reckless.",
-];
-const VAL_LINES = [
-  "valentine sniffs his cards. calls.",
-  "valentine checks. his tail wags — is that a tell?",
-  "valentine chews the corner of a chip. checks.",
-  "valentine stares into your soul. calls anyway.",
-];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+// flavor lines per player & action
+const LINES = {
+  fold0: ["kevin folds, muttering about variance.", "kevin folds his cards face-up, emotionally."],
+  call0: ["kevin calls, pretending he has a plan.", "kevin calls without looking. reckless."],
+  check0: ["kevin checks and sips his drink like a villain.", "kevin taps the felt twice. check."],
+  bet0: ["kevin slides out 40. suspicious.", "kevin bets 40, avoiding eye contact."],
+  fold1: ["valentine folds and asks for a treat.", "valentine folds. his heart was never in it."],
+  call1: ["valentine sniffs his cards. calls.", "valentine calls with his paws. somehow."],
+  check1: ["valentine checks. tail wagging — a tell?", "valentine checks, distracted by a smell."],
+  bet1: ["valentine pushes 40 in with his nose.", "valentine bets 40. he's bluffing. probably."],
+};
+const line = (kind, i) => pick(LINES[kind + i]);
 
 function setPot(v) {
   pot = v;
@@ -667,18 +674,65 @@ function setPot(v) {
 
 function setMsg(html) {
   document.getElementById("poker-msg").innerHTML = html;
+  // mirror into the table-talk log (plain text, keep history)
+  const tmp = document.createElement("div");
+  tmp.innerHTML = html.replace(/<br\s*\/?>/g, " · ");
+  pushLog(tmp.textContent.trim());
 }
 
-function setAction(label, show = true) {
-  const b = document.getElementById("poker-action");
-  b.textContent = label;
-  b.style.display = show ? "" : "none";
+function pushLog(text, divider = false) {
+  if (!text) return;
+  const wrap = document.getElementById("poker-log-lines");
+  const line = document.createElement("div");
+  line.className = "log-line" + (divider ? " log-divider" : "");
+  line.textContent = text;
+  wrap.appendChild(line);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+// render her action buttons and wait for a choice
+function herChoice(options) {
+  const wrap = document.getElementById("poker-actions");
+  wrap.innerHTML = "";
+  return new Promise((resolve) => {
+    options.forEach((o) => {
+      const b = document.createElement("button");
+      b.className = "btn" + (o.primary ? " primary" : "") + (o.ghost ? " ghost" : "");
+      b.style.marginTop = "0";
+      b.textContent = o.label;
+      b.addEventListener("click", () => {
+        wrap.innerHTML = "";
+        resolve(o.key);
+      });
+      wrap.appendChild(b);
+    });
+  });
+}
+
+async function aiBeat(text) {
+  setMsg(text);
+  await sleep(950);
+}
+
+// crude-but-honest strength heuristics
+function holeScore(h) {
+  let s = RANK_VAL[h[0].rank] + RANK_VAL[h[1].rank];
+  if (h[0].rank === h[1].rank) s += 14;
+  if (h[0].suit === h[1].suit) s += 2;
+  return s;
+}
+function madeCat(i, revealed) {
+  return bestHand([...hands[i], ...revealed]).score[0];
+}
+
+function muck(i) {
+  [...document.getElementById(`opp-cards-${i}`).children].forEach((c) => c.classList.add("mucked"));
+  document.getElementById(`opp-result-${i}`).textContent = "folded";
 }
 
 function initPoker() {
   if (pokerInit) return;
   pokerInit = true;
-  document.getElementById("poker-action").addEventListener("click", playStreet);
   document.getElementById("poker-again").addEventListener("click", newRound);
   newRound();
 }
@@ -687,11 +741,13 @@ function newRound() {
   deck = freshDeck();
   hands = [deck.splice(0, 2), deck.splice(0, 2), deck.splice(0, 2)]; // kevin, valentine, her
   board = deck.splice(0, 5);
-  stage = "peek";
+  folded = [false, false, false];
+  inHand = false;
   rounds++;
+  pushLog(`— hand ${rounds} —`, true);
   setPot(30);
   setMsg("blinds posted · tap your cards to peek");
-  setAction("", false);
+  document.getElementById("poker-actions").innerHTML = "";
   document.getElementById("poker-again").style.display = "none";
   ["opp-result-0", "opp-result-1", "you-result"].forEach(
     (id) => (document.getElementById(id).textContent = "")
@@ -715,13 +771,10 @@ function newRound() {
   hands[2].forEach((c) => {
     const el = cardEl(c, false);
     el.addEventListener("click", () => {
-      if (stage !== "peek") return;
-      stage = "preflop";
+      if (inHand) return;
+      inHand = true;
       [...wrap.children].forEach((x, i) => setTimeout(() => x.classList.add("flipped"), i * 200));
-      setTimeout(() => {
-        setMsg("your move, birthday girl.");
-        setAction("call 20");
-      }, 600);
+      setTimeout(playPreflop, 700);
     });
     wrap.appendChild(el);
   });
@@ -734,80 +787,232 @@ function flipBoard(from, to) {
   }
 }
 
-// one action button per street: she acts, the table reacts, dealer deals
-function playStreet() {
-  setAction("", false);
-  const seq = (lines, after) => {
-    setMsg(lines[0]);
-    setTimeout(() => setMsg(lines[1]), 950);
-    setTimeout(after, 1900);
-  };
+async function dealNext(from, to, text) {
+  setMsg(text);
+  flipBoard(from, to);
+  await sleep(1100);
+}
 
-  if (stage === "preflop") {
-    stage = "flop";
-    setMsg("you call 20.");
-    setTimeout(() => seq([pick(KEVIN_LINES), pick(VAL_LINES)], () => {
-      setPot(60);
-      setMsg("the dealer burns one… and spreads the flop.");
-      flipBoard(0, 3);
-      setTimeout(() => setAction("check"), 1100);
-    }), 800);
-  } else if (stage === "flop") {
-    stage = "turn";
+/* -- preflop: she's on the button, so she acts first -- */
+async function playPreflop() {
+  setMsg("your move — you're on the button.");
+  const a = await herChoice([
+    { key: "fold", label: "fold", ghost: true },
+    { key: "call", label: "call 20", primary: true },
+    { key: "raise", label: "raise to 60" },
+  ]);
+  if (a === "fold") return herFold(0);
+  setPot(pot + (a === "call" ? 20 : 60));
+  setMsg(a === "call" ? "you call 20." : "you raise to 60. the table goes quiet.");
+  await sleep(950);
+
+  // kevin in the small blind
+  const kNeed = a === "raise" ? 50 : 10;
+  const kThresh = a === "raise" ? 24 : 18;
+  if (holeScore(hands[0]) >= kThresh || Math.random() < 0.15) {
+    setPot(pot + kNeed);
+    await aiBeat(line("call", 0));
+  } else {
+    folded[0] = true;
+    muck(0);
+    await aiBeat(line("fold", 0));
+  }
+
+  // valentine in the big blind
+  if (a === "call") {
+    await aiBeat("valentine checks his option. 🐶");
+  } else if (holeScore(hands[1]) >= 20 || Math.random() < 0.3) {
+    setPot(pot + 40);
+    await aiBeat(line("call", 1));
+  } else {
+    folded[1] = true;
+    muck(1);
+    await aiBeat(line("fold", 1));
+  }
+
+  if (folded[0] && folded[1]) return winUncontested();
+  await dealNext(0, 3, "the dealer burns one… and spreads the flop.");
+  playStreet(3);
+}
+
+/* -- postflop streets: kevin acts, then valentine, then her -- */
+async function playStreet(revealCount) {
+  const revealed = board.slice(0, revealCount);
+  let pending = 0;
+
+  if (!folded[0]) {
+    if ((madeCat(0, revealed) >= 1 && Math.random() < 0.7) || Math.random() < 0.07) {
+      pending = 40;
+      setPot(pot + 40);
+      await aiBeat(line("bet", 0));
+    } else {
+      await aiBeat(line("check", 0));
+    }
+  }
+
+  if (!folded[1]) {
+    const cat = madeCat(1, revealed);
+    if (pending) {
+      if (cat >= 1 || Math.random() < 0.3) {
+        setPot(pot + 40);
+        await aiBeat(line("call", 1));
+      } else {
+        folded[1] = true;
+        muck(1);
+        await aiBeat(line("fold", 1));
+      }
+    } else if ((cat >= 1 && Math.random() < 0.55) || Math.random() < 0.12) {
+      pending = 40;
+      setPot(pot + 40);
+      await aiBeat(line("bet", 1));
+    } else {
+      await aiBeat(line("check", 1));
+    }
+  }
+
+  // her turn
+  setMsg(pending ? "40 to you." : "your action.");
+  const opts = pending
+    ? [
+        { key: "fold", label: "fold", ghost: true },
+        { key: "call", label: "call 40", primary: true },
+      ]
+    : [
+        { key: "check", label: "check", primary: true },
+        { key: "bet", label: "bet 40" },
+      ];
+  const a = await herChoice(opts);
+
+  if (a === "fold") return herFold(revealCount);
+  if (a === "call") {
+    setPot(pot + 40);
+    setMsg("you call 40.");
+    await sleep(750);
+  } else if (a === "check") {
     setMsg("you check, unreadable.");
-    setTimeout(() => seq([pick(KEVIN_LINES), pick(VAL_LINES)], () => {
-      setMsg("the turn.");
-      flipBoard(3, 4);
-      setTimeout(() => setAction("check"), 700);
-    }), 800);
-  } else if (stage === "turn") {
-    stage = "river";
-    setMsg("you check again. ice cold.");
-    setTimeout(() => seq([pick(KEVIN_LINES), pick(VAL_LINES)], () => {
-      setMsg("…and the river.");
-      flipBoard(4, 5);
-      setTimeout(() => setAction("showdown ♠"), 700);
-    }), 800);
-  } else if (stage === "river") {
-    stage = "done";
+    await sleep(650);
+  } else if (a === "bet") {
+    setPot(pot + 40);
+    setMsg("you bet 40. no hesitation.");
+    await sleep(850);
+    for (const i of [0, 1]) {
+      if (folded[i]) continue;
+      if (madeCat(i, revealed) >= 1 || Math.random() < 0.25) {
+        setPot(pot + 40);
+        await aiBeat(line("call", i));
+      } else {
+        folded[i] = true;
+        muck(i);
+        await aiBeat(line("fold", i));
+      }
+    }
+    if (folded[0] && folded[1]) return winUncontested();
+  }
+
+  if (revealCount === 3) {
+    await dealNext(3, 4, "the turn.");
+    playStreet(4);
+  } else if (revealCount === 4) {
+    await dealNext(4, 5, "…and the river.");
+    playStreet(5);
+  } else {
+    revealOpponents();
     setMsg("cards on the table. everyone show.");
-    // reveal opponents' hole cards
-    [0, 1].forEach((o) => {
-      [...document.getElementById(`opp-cards-${o}`).children].forEach((c, i) =>
-        setTimeout(() => c.classList.add("flipped"), 500 + o * 450 + i * 200)
-      );
-    });
     setTimeout(showdown, 2000);
   }
 }
 
-function showdown() {
-  const evals = hands.map((h) => best7([...h, ...board]));
-  document.getElementById("opp-result-0").textContent = evals[0].name.toLowerCase();
-  document.getElementById("opp-result-1").textContent = evals[1].name.toLowerCase();
-  document.getElementById("you-result").textContent = evals[2].name.toLowerCase();
+function revealOpponents() {
+  [0, 1].forEach((o) => {
+    if (folded[o]) return;
+    [...document.getElementById(`opp-cards-${o}`).children].forEach((c, i) =>
+      setTimeout(() => c.classList.add("flipped"), 400 + o * 450 + i * 200)
+    );
+  });
+}
 
-  const best = evals.reduce((b, e) => (cmpScore(e.score, b.score) > 0 ? e : b), evals[0]);
-  const winners = evals.map((e) => cmpScore(e.score, best.score) === 0);
+function winUncontested() {
+  herWins++;
+  setMsg(
+    `<span class="big">they both fold. ♥</span>${pot} chips, no showdown needed. the table fears you.` +
+      `<br><span style="opacity:0.6">score: you ${herWins} · the table ${rounds - herWins}</span>`
+  );
+  burstConfetti(70);
+  endHand();
+}
+
+async function herFold(revealCount) {
+  folded[2] = true;
+  setMsg("you fold. the table gasps.");
+  await sleep(800);
+  // run out the board and see how it would have ended
+  flipBoard(revealCount, 5);
+  [0, 1].forEach((o) => {
+    if (!folded[o])
+      [...document.getElementById(`opp-cards-${o}`).children].forEach((c, i) =>
+        setTimeout(() => c.classList.add("flipped"), 700 + o * 400 + i * 180)
+      );
+  });
+  await sleep(1800);
+
+  const alive = [0, 1].filter((i) => !folded[i]);
+  const evals = {};
+  alive.forEach((i) => (evals[i] = bestHand([...hands[i], ...board])));
+  alive.forEach((i) => (document.getElementById(`opp-result-${i}`).textContent = evals[i].name.toLowerCase()));
+  const aiWinner = alive.length
+    ? alive.reduce((b, i) => (cmpScore(evals[i].score, evals[b].score) > 0 ? i : b), alive[0])
+    : null;
+  const hers = bestHand([...hands[2], ...board]);
+  document.getElementById("you-result").textContent = `folded (${hers.name.toLowerCase()})`;
+
+  const wName = aiWinner === null ? "" : aiWinner === 0 ? "kevin" : "valentine 🐶";
+  let text = aiWinner === null
+    ? `<span class="big">everyone folded. chaos.</span>`
+    : `<span class="big">${wName} takes it — ${evals[aiWinner].name}.</span>`;
+  text += aiWinner !== null && cmpScore(hers.score, evals[aiWinner].score) > 0
+    ? `you folded the winning hand (${hers.name}). 😱 we don't speak of this.`
+    : `honestly? good fold.`;
+  setMsg(text + `<br><span style="opacity:0.6">score: you ${herWins} · the table ${rounds - herWins}</span>`);
+  endHand();
+}
+
+function showdown() {
+  const players = [0, 1, 2].filter((i) => !folded[i]);
+  const evals = {};
+  players.forEach((i) => (evals[i] = bestHand([...hands[i], ...board])));
+  players.forEach((i) => {
+    const id = i === 2 ? "you-result" : `opp-result-${i}`;
+    document.getElementById(id).textContent = evals[i].name.toLowerCase();
+  });
+
+  const bestScore = players.reduce(
+    (b, i) => (cmpScore(evals[i].score, b) > 0 ? evals[i].score : b),
+    evals[players[0]].score
+  );
+  const winners = players.filter((i) => cmpScore(evals[i].score, bestScore) === 0);
 
   let text;
-  if (winners[2] && !winners[0] && !winners[1]) {
+  if (winners.length === 1 && winners[0] === 2) {
     herWins++;
     text = `<span class="big">you win — ${evals[2].name}. ♥</span>${pot} chips slide your way. naturally.`;
     burstConfetti(80);
-  } else if (winners[2]) {
+  } else if (winners.includes(2)) {
     text = `<span class="big">split pot.</span>a chop? on your birthday? the deck will be spoken to.`;
-  } else if (winners[1]) {
+  } else if (winners[0] === 1) {
     text = `<span class="big">valentine wins — ${evals[1].name}. 🐶</span>he can't even shuffle. demand a rematch.`;
   } else {
     text = `<span class="big">kevin wins — ${evals[0].name}.</span>this feels illegal. deal again immediately.`;
   }
-  if (evals[2].name === "ROYAL FLUSH") {
+  if (evals[2] && evals[2].name === "ROYAL FLUSH") {
     text += `<br>A ROYAL FLUSH?! 1 in 649,740. of course it's you.`;
     burstConfetti(200);
   }
   setMsg(text + `<br><span style="opacity:0.6">score: you ${herWins} · the table ${rounds - herWins}</span>`);
+  endHand();
+}
 
+function endHand() {
+  document.getElementById("poker-actions").innerHTML = "";
   document.getElementById("poker-again").style.display = "";
   document.getElementById("poker-continue").style.display = "";
 }

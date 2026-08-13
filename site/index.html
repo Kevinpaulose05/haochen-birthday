@@ -11,6 +11,13 @@
 
 <canvas id="confetti-canvas"></canvas>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="painterly">
+    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.016" numOctaves="3" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
 <button id="back-btn" aria-label="go back one scene" title="go back">←</button>
 
 <!-- ============ 1. THE GOVERNMENT NAME ============ -->
@@ -78,13 +85,11 @@
       <em>how is one person this many good things at once?</em>
       Funny, sharp, completely herself — I didn't stand a chance,
       and honestly I still don't.
-      I still have your letter from SF, by the way. I keep everything,
-      but that one especially.
     </p>
     <div class="photo-row rise d3">
       <div class="polaroid" style="--tilt:-2deg"><img src="assets/IMG_1369.jpg" alt="bowling alley webcam photo"><span class="caption">early evidence</span></div>
       <div class="polaroid" style="--tilt:2.5deg"><img src="assets/IMG_2339.jpg" alt="zoo day selfie"><span class="caption">sunny days started hitting different</span></div>
-      <div class="polaroid" style="--tilt:-1.5deg"><img src="assets/IMG_6455.jpg" alt="mirror selfie at TIME nightclub"><span class="caption">a night at TIME — timeless, obviously</span></div>
+      <div class="polaroid" style="--tilt:-1.5deg"><img src="assets/IMG_6455.jpg" alt="mirror selfie at TIME nightclub"><span class="caption">timeless</span></div>
     </div>
     <button class="btn rise d4" data-next>then came the plot twist →</button>
   </div>
@@ -167,8 +172,8 @@
     <p class="kicker rise">scene four · the artist in residence</p>
     <h2 class="rise d1">Speaking of art —<br>you make it.</h2>
     <p class="prose rise d2">
-      A phoenix painted freehand on a plate. A tiny clay bear. Two frogs with
-      more personality than most people I know. You don't just have taste —
+      A phoenix painted freehand on a plate. A tiny clay bear. Two frogs
+      that are clearly plotting something. You don't just have taste —
       you have <strong>hands that make things</strong>, and I love watching you disappear
       into it. And some of it made it all the way to the credits —
       <a class="subtle-link" href="https://www.imdb.com/name/nm15002649/" target="_blank" rel="noopener">it's on IMDb, because of course it is ↗</a>
@@ -205,6 +210,35 @@
     <p class="gem-counter" id="gem-counter"></p>
     <button class="btn rise d3" id="gem-next">next exhibit →</button>
     <button class="btn primary" id="gem-done" style="display:none" data-next>rest my case →</button>
+  </div>
+</section>
+
+<!-- ============ 9a. THE COMMISSIONS ============ -->
+<section class="scene" id="scene-portraits">
+  <div class="scene-inner">
+    <p class="kicker rise">the commissions</p>
+    <h2 class="rise d1">Naturally, I had<br>portraits made.</h2>
+    <p class="prose rise d2">
+      Every muse gets a gallery eventually. You get two pieces:
+      one quiet, one loud.
+    </p>
+    <div class="portrait-row rise d3">
+      <figure class="ghibli-frame">
+        <div class="ghibli-img"><img src="assets/IMG_1641.jpg" alt="painted still of Haochen at the vineyard"></div>
+        <figcaption>
+          <span class="ghibli-title">The Girl &amp; the Vineyard</span>
+          <span class="ghibli-sub">a quiet little film · now showing</span>
+        </figcaption>
+      </figure>
+      <figure class="comic-frame">
+        <div class="comic-masthead">SUPER&nbsp;HAO</div>
+        <div class="comic-issue">no. 26 · collector's edition</div>
+        <div class="comic-img"><img src="assets/IMG_4907.jpg" alt="comic cover of Haochen in a cape"></div>
+        <div class="comic-burst">the cape<br>gave it away!</div>
+      </figure>
+    </div>
+    <p class="prose rise d4">One for the museum, one for the newsstand. Both drawn from life.</p>
+    <button class="btn rise d4" data-next>meanwhile, in her day job →</button>
   </div>
 </section>
 
@@ -259,11 +293,13 @@
     <p class="kicker rise">security checkpoint · no. 4</p>
     <h2 class="rise d1">Poker night.</h2>
     <p class="prose rise d2">
-      One proper hand of Texas hold'em. Three seats: you, me, and Valentine
+      Texas hold'em, real rules: <strong>check, call, raise, or fold</strong> —
+      and the boys will do the same. Three seats: you, me, and Valentine
       (he insisted). Blinds are already in —
-      <strong>tap your cards to take a peek</strong>, then play the streets.
+      <strong>tap your cards to take a peek</strong>.
     </p>
-    <div class="poker-table rise d3">
+    <div class="poker-layout rise d3">
+    <div class="poker-table">
       <div class="opp-row" id="opp-0">
         <span class="opp-name">kevin · small blind 10</span>
         <div class="cards mini" id="opp-cards-0"></div>
@@ -285,8 +321,13 @@
       </div>
       <p class="poker-msg" id="poker-msg">blinds posted · tap your cards to peek</p>
     </div>
-    <div class="finale-links" style="margin-top:1.6rem">
-      <button class="btn primary" id="poker-action" style="display:none">call 20</button>
+    <aside class="poker-log">
+      <p class="log-title">table talk</p>
+      <div id="poker-log-lines"></div>
+    </aside>
+    </div>
+    <div class="finale-links" id="poker-actions" style="margin-top:1.6rem"></div>
+    <div class="finale-links" style="margin-top:0.8rem">
       <button class="btn" id="poker-again" style="display:none">deal again ♻️</button>
       <button class="btn primary" id="poker-continue" style="display:none" data-next>cash out →</button>
     </div>
@@ -306,7 +347,7 @@
     </p>
     <div class="photo-wall rise d3">
       <div class="polaroid" style="--tilt:-2deg"><img src="assets/IMG_5860.jpg" alt="biriyani dinner with Kevin's parents"><span class="caption">biriyani, round two — with the makers of me</span></div>
-      <div class="polaroid" style="--tilt:2deg"><img src="assets/IMG_3116.jpg" alt="with Kevin's parents at a Chinese restaurant"><span class="caption">real Chinese food — my parents still ask when we're going back</span></div>
+      <div class="polaroid" style="--tilt:2deg"><img src="assets/IMG_3116.jpg" alt="with Kevin's parents at a Chinese restaurant"><span class="caption">keeping it oriental :)</span></div>
       <div class="polaroid" style="--tilt:-1.5deg"><img src="assets/IMG_3142.jpg" alt="Haochen with Kevin's mom"><span class="caption">mom picked her favorite child. it's you.</span></div>
       <div class="polaroid" style="--tilt:2.5deg"><img src="assets/IMG_5941.jpg" alt="family dinner"><span class="caption">everyone cleaned up nicely</span></div>
       <div class="polaroid" style="--tilt:-1deg"><img src="assets/IMG_3395.jpg" alt="golden hour family selfie with Valentine"><span class="caption">golden hour, whole crew</span></div>
@@ -372,7 +413,7 @@
     </div>
     <div id="finale-message" style="display:none">
       <div class="hanzi rise">生日快乐</div>
-      <p class="pinyin rise d1">shēng rì kuài lè, my monkey</p>
+      <p class="pinyin rise d1">shēng rì kuài lè, my chookie</p>
       <p class="prose rise d2">
         Happy birthday, Haochen. You're the most interesting person in every
         room, the best thing in every photo, and the reason this year — the
