@@ -2,7 +2,7 @@
    Haochen's birthday — scene engine & puzzles
    ============================================================ */
 
-const PORTFOLIO_URL = "https://kevinpaulose05.github.io/haochen-personal-website/";
+const PORTFOLIO_URL = "https://haochen-liu.netlify.app/";
 
 document.getElementById("portfolio-link").href = PORTFOLIO_URL;
 
