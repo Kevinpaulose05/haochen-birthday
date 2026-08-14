@@ -54,6 +54,8 @@ function showScene(i) {
   const scene = document.getElementById(SCENES[i]);
   scene.classList.add("active");
   window.scrollTo({ top: 0, behavior: "instant" });
+  lastScrollY = 0;
+  progressEl.classList.remove("tucked");
   scene.querySelectorAll(".rise").forEach((el) => {
     el.style.animation = "none";
     void el.offsetWidth;
@@ -77,6 +79,23 @@ function showScene(i) {
   if (SCENES[i] === "scene-fishing") initFishing();
   if (SCENES[i] === "scene-poker") initPoker();
 }
+
+// the film strip tucks away while she's scrolling down a long scene and
+// comes back at the top or once she reaches the end
+let lastScrollY = 0;
+addEventListener(
+  "scroll",
+  () => {
+    const y = window.scrollY;
+    const doc = document.documentElement;
+    const atBottom = y + window.innerHeight >= doc.scrollHeight - 48;
+    const atTop = y < 48;
+    if (atTop || atBottom) progressEl.classList.remove("tucked");
+    else if (y > lastScrollY) progressEl.classList.add("tucked");
+    lastScrollY = y;
+  },
+  { passive: true }
+);
 
 function nextScene() {
   if (current < SCENES.length - 1) showScene(current + 1);

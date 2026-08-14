@@ -202,7 +202,11 @@ h2 {
   background: linear-gradient(transparent, rgba(20, 16, 14, 0.9));
   z-index: 100;
   pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
 }
+/* tucks out of the way while scrolling down a long scene */
+#progress.tucked { opacity: 0; transform: translateY(100%); }
+#progress.tucked .frame { pointer-events: none; }
 #progress .frame {
   width: 26px;
   height: 16px;
