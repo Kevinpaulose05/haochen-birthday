@@ -371,7 +371,7 @@ const GEMS = [
   { img: "IMG_4456.jpg", word: "quick-witted.", cap: "deadpan world champion" },
   { img: "DSC00127.jpg", word: "well-spoken.", cap: "could end me in two languages" },
   { img: "IMG_4673.jpg", word: "stylish.", cap: "hallway = runway" },
-  { img: "IMG_6541.jpg", word: "always dripped out.", cap: "getting ready is also art" },
+  { img: "IMG_6541.jpg", word: "always dripped out.", cap: "has never once taken a bad photo" },
   { img: "FullSizeRender.jpg", word: "I said DRIPPED. OUT.", cap: "the elevator agrees" },
   { img: "IMG_3039.jpg", word: "and kind. so kind.", cap: "always responds with kindness" },
   { img: "IMG_4370.jpg", word: "in summary: a gem. 💎", cap: "rare. certified." },
