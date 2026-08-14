@@ -59,6 +59,8 @@ function showScene(i) {
     f.classList.toggle("current", idx === i);
     f.classList.toggle("visitable", idx <= maxVisited && idx !== i);
   });
+  if (SCENES[i] === "scene-name") startDragon();
+  else stopDragon();
   if (SCENES[i] === "scene-paintings") initPaintings();
   if (SCENES[i] === "scene-gem") initGem();
   if (SCENES[i] === "scene-fishing") initFishing();
@@ -76,6 +78,183 @@ document.querySelectorAll("[data-next]").forEach((btn) =>
 document.getElementById("back-btn").addEventListener("click", () => {
   if (current > 0) showScene(current - 1);
 });
+
+// arrow keys drive the gem slideshow
+addEventListener("keydown", (e) => {
+  if (SCENES[current] !== "scene-gem") return;
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowLeft") stepGem(-1);
+  if (e.key === "ArrowRight") stepGem(1);
+});
+
+/* ---------- the golden dragon (庚辰 · she's a dragon) ----------
+   A Chinese dragon: long serpentine body, no wings. The head flies a
+   sine path and every body segment follows the head's own trail, so
+   the whole animal ripples the way a lion-dance dragon does.        */
+
+const SVGNS = "http://www.w3.org/2000/svg";
+const SEG_COUNT = 30;
+const SEG_GAP = 5;       // trail samples between segments
+const DRAGON_SPEED = 2.15; // viewBox units per frame (also the trail sample pitch)
+
+let dragonSegs = [];
+let dragonHead = null;
+let dragonSpine = null;
+let dragonTrail = [];
+let dragonX = -260;
+let dragonRAF = null;
+let dragonReady = false;
+let dragonW = 1000;
+let dragonH = 600;
+let dragonScale = 1;
+
+// match the SVG coordinate system to real pixels so the dragon always
+// crosses the visible width, on a phone or a laptop
+function sizeDragon() {
+  const svg = document.querySelector(".dragon-sky");
+  if (!svg) return;
+  const r = svg.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  dragonW = r.width;
+  dragonH = r.height;
+  dragonScale = Math.min(1.7, Math.max(0.85, dragonW / 820));
+  svg.setAttribute("viewBox", `0 0 ${dragonW} ${dragonH}`);
+}
+addEventListener("resize", sizeDragon);
+
+function buildDragon() {
+  if (dragonReady) return;
+  dragonReady = true;
+  const g = document.getElementById("dragon-body");
+
+  // continuous spine drawn under the segments, so the seams between
+  // overlapping circles never scallop into a bead-chain look
+  dragonSpine = document.createElementNS(SVGNS, "path");
+  dragonSpine.setAttribute("fill", "none");
+  dragonSpine.setAttribute("stroke", "#c99f52");
+  dragonSpine.setAttribute("stroke-linecap", "round");
+  dragonSpine.setAttribute("stroke-linejoin", "round");
+  g.appendChild(dragonSpine);
+
+  // body: tail first so the head paints on top
+  for (let i = SEG_COUNT - 1; i >= 0; i--) {
+    const t = i / (SEG_COUNT - 1); // 0 = neck, 1 = tail tip
+    // taper gently — segments must stay wider than the trail pitch or the
+    // body reads as loose beads instead of one animal
+    const r = 15.5 - 7.5 * Math.pow(t, 0.8);
+    const seg = document.createElementNS(SVGNS, "g");
+
+    if (i < SEG_COUNT - 3 && i % 2 === 0) {
+      const fin = document.createElementNS(SVGNS, "path");
+      fin.setAttribute("d", `M ${-r * 0.5} ${-r * 0.7} L 0 ${-r - 9} L ${r * 0.6} ${-r * 0.6} Z`);
+      fin.setAttribute("fill", "#c0392b");
+      fin.setAttribute("opacity", "0.75");
+      seg.appendChild(fin);
+    }
+
+    const body = document.createElementNS(SVGNS, "circle");
+    body.setAttribute("r", r);
+    body.setAttribute("fill", "url(#scaleGrad)");
+    seg.appendChild(body);
+    dragonSegs[i] = seg;
+    g.appendChild(seg);
+  }
+
+  // tail fin
+  const tail = document.createElementNS(SVGNS, "path");
+  tail.setAttribute("d", "M 0 0 C -14 -12, -26 -16, -38 -6 C -26 -2, -22 6, -30 16 C -16 14, -6 8, 0 0 Z");
+  tail.setAttribute("fill", "#d4a95c");
+  dragonSegs[SEG_COUNT - 1].appendChild(tail);
+
+  // head — drawn facing +x
+  dragonHead = document.createElementNS(SVGNS, "g");
+  dragonHead.innerHTML = `
+    <g transform="scale(1.3)">
+    <path d="M -8 -12 C -22 -30, -30 -30, -40 -22 C -30 -20, -26 -12, -20 -6 Z" fill="#c9a24f"/>
+    <path d="M -2 -13 C -12 -34, -22 -38, -34 -34 C -22 -28, -16 -18, -10 -8 Z" fill="#b8912f"/>
+    <circle r="15" fill="url(#scaleGrad)"/>
+    <path d="M 6 -10 C 24 -12, 34 -5, 34 0 C 34 6, 22 11, 4 10 Z" fill="url(#scaleGrad)"/>
+    <path d="M 10 6 C 24 7, 30 5, 33 2 C 30 12, 18 14, 8 12 Z" fill="#9d7128"/>
+    <circle cx="6" cy="-6" r="4.6" fill="#f6efdd"/>
+    <circle cx="7.4" cy="-6" r="2.4" fill="#1a1208"/>
+    <path d="M 30 -3 C 46 -12, 62 -10, 76 -18" stroke="#e8c98a" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M 30 3 C 48 6, 60 14, 78 12" stroke="#e8c98a" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="0.9"/>
+    <path d="M -6 8 C -14 18, -22 20, -30 18 C -22 12, -16 6, -12 2 Z" fill="#c0392b" opacity="0.7"/>
+    </g>`;
+  document.getElementById("dragon-body").appendChild(dragonHead);
+
+  sizeDragon();
+  dragonX = -SEG_COUNT * SEG_GAP * DRAGON_SPEED * dragonScale - 120;
+  seedDragonTrail();
+}
+
+function dragonPathY(x) {
+  return (
+    dragonH * 0.3 +
+    Math.sin(x * 0.0075) * (dragonH * 0.11) +
+    Math.sin(x * 0.0031 + 1.2) * (dragonH * 0.045)
+  );
+}
+
+// seed with the same pitch the animation advances at, so the body is
+// continuous from the very first frame
+function seedDragonTrail() {
+  dragonTrail = [];
+  const step = DRAGON_SPEED * dragonScale;
+  for (let i = 0; i < SEG_COUNT * SEG_GAP + 10; i++) {
+    dragonTrail.push({ x: dragonX - i * step, y: dragonPathY(dragonX - i * step) });
+  }
+}
+
+function dragonFrame() {
+  const tailLen = SEG_COUNT * SEG_GAP * DRAGON_SPEED * dragonScale;
+  dragonX += DRAGON_SPEED * dragonScale;
+  if (dragonX > dragonW + tailLen + 120) {
+    dragonX = -tailLen - 120;
+    seedDragonTrail();
+  }
+
+  dragonTrail.unshift({ x: dragonX, y: dragonPathY(dragonX) });
+  if (dragonTrail.length > SEG_COUNT * SEG_GAP + 10) dragonTrail.pop();
+
+  const at = (n) => dragonTrail[Math.min(n, dragonTrail.length - 1)];
+  const place = (el, idx) => {
+    const p = at(idx);
+    const q = at(idx + 3);
+    const ang = (Math.atan2(p.y - q.y, p.x - q.x) * 180) / Math.PI;
+    el.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${ang}) scale(${dragonScale})`);
+  };
+
+  place(dragonHead, 0);
+  for (let i = 0; i < SEG_COUNT; i++) place(dragonSegs[i], (i + 1) * SEG_GAP);
+
+  // spine follows the same sample points the segments sit on
+  let d = "";
+  for (let i = 0; i <= SEG_COUNT; i++) {
+    const p = at(i * SEG_GAP);
+    d += (i ? " L " : "M ") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+  }
+  dragonSpine.setAttribute("d", d);
+  dragonSpine.setAttribute("stroke-width", 13 * dragonScale);
+
+  dragonRAF = requestAnimationFrame(dragonFrame);
+}
+
+function startDragon() {
+  buildDragon();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    dragonFrame();                    // one static pose
+    cancelAnimationFrame(dragonRAF);
+    dragonRAF = null;
+    return;
+  }
+  if (!dragonRAF) dragonRAF = requestAnimationFrame(dragonFrame);
+}
+
+function stopDragon() {
+  if (dragonRAF) cancelAnimationFrame(dragonRAF);
+  dragonRAF = null;
+}
 
 /* ---------- 3. the morning-ritual gate ---------- */
 
@@ -332,7 +511,7 @@ const GEMS = [
   { img: "IMG_4673.jpg", word: "stylish.", cap: "hallway = runway" },
   { img: "IMG_6541.jpg", word: "always dripped out.", cap: "getting ready is also art" },
   { img: "FullSizeRender.jpg", word: "I said DRIPPED. OUT.", cap: "the elevator agrees" },
-  { img: "IMG_3039.jpg", word: "and kind. so kind.", cap: "the SF letter still lives in my drawer" },
+  { img: "IMG_3039.jpg", word: "and kind. so kind.", cap: "always responds with kindness" },
   { img: "IMG_4370.jpg", word: "in summary: a gem. 💎", cap: "rare. certified." },
 ];
 
@@ -351,12 +530,15 @@ function initGem() {
     stage.appendChild(d);
   });
   renderGem();
-  document.getElementById("gem-next").addEventListener("click", () => {
-    if (gemIdx < GEMS.length - 1) {
-      gemIdx++;
-      renderGem();
-    }
-  });
+  document.getElementById("gem-next").addEventListener("click", () => stepGem(1));
+  document.getElementById("gem-prev").addEventListener("click", () => stepGem(-1));
+}
+
+function stepGem(dir) {
+  const next = gemIdx + dir;
+  if (next < 0 || next >= GEMS.length) return;
+  gemIdx = next;
+  renderGem();
 }
 
 function renderGem() {
@@ -365,6 +547,7 @@ function renderGem() {
   document.getElementById("gem-word").textContent = GEMS[gemIdx].word;
   document.getElementById("gem-counter").textContent = `${gemIdx + 1} / ${GEMS.length}`;
   const last = gemIdx === GEMS.length - 1;
+  document.getElementById("gem-prev").style.display = gemIdx === 0 ? "none" : "";
   document.getElementById("gem-next").style.display = last ? "none" : "";
   document.getElementById("gem-done").style.display = last ? "" : "none";
 }
@@ -724,6 +907,14 @@ function holeScore(h) {
 function madeCat(i, revealed) {
   return bestHand([...hands[i], ...revealed]).score[0];
 }
+// do their own hole cards actually connect? (a paired board alone doesn't count)
+function aiHasSomething(i, revealed) {
+  const holes = hands[i];
+  const boardRanks = revealed.map((c) => c.rank);
+  const pocketPair = holes[0].rank === holes[1].rank;
+  const hitBoard = holes.some((h) => boardRanks.includes(h.rank));
+  return madeCat(i, revealed) >= 4 || pocketPair || hitBoard;
+}
 
 function muck(i) {
   [...document.getElementById(`opp-cards-${i}`).children].forEach((c) => c.classList.add("mucked"));
@@ -841,7 +1032,7 @@ async function playStreet(revealCount) {
   let pending = 0;
 
   if (!folded[0]) {
-    if ((madeCat(0, revealed) >= 1 && Math.random() < 0.7) || Math.random() < 0.07) {
+    if ((aiHasSomething(0, revealed) && Math.random() < 0.6) || Math.random() < 0.07) {
       pending = 40;
       setPot(pot + 40);
       await aiBeat(line("bet", 0));
@@ -851,9 +1042,9 @@ async function playStreet(revealCount) {
   }
 
   if (!folded[1]) {
-    const cat = madeCat(1, revealed);
+    const has = aiHasSomething(1, revealed);
     if (pending) {
-      if (cat >= 1 || Math.random() < 0.3) {
+      if (has || Math.random() < 0.3) {
         setPot(pot + 40);
         await aiBeat(line("call", 1));
       } else {
@@ -861,7 +1052,7 @@ async function playStreet(revealCount) {
         muck(1);
         await aiBeat(line("fold", 1));
       }
-    } else if ((cat >= 1 && Math.random() < 0.55) || Math.random() < 0.12) {
+    } else if ((has && Math.random() < 0.5) || Math.random() < 0.12) {
       pending = 40;
       setPot(pot + 40);
       await aiBeat(line("bet", 1));
@@ -897,7 +1088,7 @@ async function playStreet(revealCount) {
     await sleep(850);
     for (const i of [0, 1]) {
       if (folded[i]) continue;
-      if (madeCat(i, revealed) >= 1 || Math.random() < 0.25) {
+      if (aiHasSomething(i, revealed) || Math.random() < 0.25) {
         setPot(pot + 40);
         await aiBeat(line("call", i));
       } else {

@@ -39,11 +39,24 @@
 
 <!-- ============ 2. THE REAL NAME ============ -->
 <section class="scene" id="scene-name">
+  <svg class="dragon-sky" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <!-- top-lit along the dragon's back, so overlapping segments read as
+           one continuous body instead of a string of spheres -->
+      <linearGradient id="scaleGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f2dda6"/>
+        <stop offset="45%" stop-color="#d4a95c"/>
+        <stop offset="100%" stop-color="#9b6f26"/>
+      </linearGradient>
+    </defs>
+    <g id="dragon-body"></g>
+  </svg>
   <div class="scene-inner">
     <p class="kicker rise">correction issued</p>
     <div class="hanzi rise d1">刘昊晨</div>
     <p class="pinyin rise d2">liú hào chén</p>
     <div class="rise d2"><span class="seal">晨</span></div>
+    <p class="zodiac-line rise d3">庚辰 · year of the golden dragon</p>
     <p class="prose rise d3">
       There she is. <strong>Haochen Liu.</strong><br>
       A name with a morning sky in it — which tracks,
@@ -137,10 +150,13 @@
       <div class="polaroid" style="--tilt:2deg"><img src="assets/IMG_5034.jpg" alt="mountain summit"><span class="caption">top of the world 😉</span></div>
       <div class="polaroid" style="--tilt:-1deg"><img src="assets/IMG_5077.jpg" alt="desert selfie"><span class="caption"> deserted </span></div>
       <div class="polaroid" style="--tilt:3deg"><img src="assets/IMG_4102.jpg" alt="skewers and beer tower"><span class="caption">the drinking sanctuary 🍻</span></div>
-      <div class="polaroid" style="--tilt:-2.5deg"><img src="assets/IMG_4935.jpg" alt="waterfall hike"><span class="caption">chasing waterfalls, sorry TLC</span></div>
+      <div class="polaroid" style="--tilt:-2.5deg" data-tip="scholarly note — TLC, 'Waterfalls' (1995): a warning against chasing the reckless, dangerous, unattainable thing, because it only ends in a crash. we read the warning. we chased anyway. zero crashes, one great day.">
+        <img src="assets/IMG_4935.jpg" alt="waterfall hike"><span class="caption">chasing waterfalls, sorry TLC 🎵</span></div>
       <div class="polaroid" style="--tilt:1.5deg"><img src="assets/IMG_6511.jpg" alt="mini golf victory"><span class="caption">undefeated (self-reported)</span></div>
       <div class="polaroid" style="--tilt:-1.5deg"><img src="assets/IMG_4893.jpg" alt="date night at the underground bar"><span class="caption">that underground bar — all-time night </span></div>
       <div class="polaroid" style="--tilt:2.5deg"><img src="assets/IMG_4271.jpg" alt="panda exhibit reflection"><span class="caption">a film student's selfie</span></div>
+      <div class="polaroid" style="--tilt:-2deg"><img src="assets/bowling_178.jpg" alt="pointing at a 178 on the bowling scoreboard"><span class="caption">178. flow state. 🎳</span></div>
+      <div class="polaroid" style="--tilt:1.5deg"><img src="assets/IMG_2278.jpg" alt="pouty mirror selfie"><span class="caption">poor baby 🥺</span></div>
     </div>
     <button class="btn rise d4" data-next>okay, pop quiz →</button>
   </div>
@@ -208,8 +224,11 @@
     <div class="gem-stage rise d3" id="gem-stage"></div>
     <div class="gem-word" id="gem-word"></div>
     <p class="gem-counter" id="gem-counter"></p>
-    <button class="btn rise d3" id="gem-next">next exhibit →</button>
-    <button class="btn primary" id="gem-done" style="display:none" data-next>rest my case →</button>
+    <div class="finale-links rise d3" style="margin-top:1.8rem">
+      <button class="btn" id="gem-prev" style="margin-top:0">← previous</button>
+      <button class="btn" id="gem-next" style="margin-top:0">next exhibit →</button>
+      <button class="btn primary" id="gem-done" style="display:none;margin-top:0" data-next>rest my case →</button>
+    </div>
   </div>
 </section>
 
@@ -251,7 +270,7 @@
       Film school, art, a full life — and then this year you casually go and
       earn <strong>the promotion</strong>. New card, new title, same you.
       Watching you build this up close has been its own kind of show,
-      and I had front-row seats. So proud of you, monkey.
+      and I had front-row seats. So proud of you!
     </p>
     <div class="rise d3">
       <div class="biz-card">

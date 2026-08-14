@@ -265,6 +265,34 @@ h2 {
   text-transform: lowercase;
 }
 
+/* year-of-the-dragon flourish */
+.dragon-sky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100svh;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+  filter: drop-shadow(0 0 14px rgba(212, 169, 92, 0.35));
+}
+#scene-name .scene-inner { position: relative; z-index: 1; }
+
+.zodiac-line {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-top: 1.1rem;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dragon-sky { opacity: 0.35; }
+}
+
 .seal {
   display: inline-flex;
   align-items: center;
@@ -310,6 +338,32 @@ h2 {
   line-height: 1.3;
   color: #4a3b30;
 }
+
+/* hover footnote (e.g. the TLC scholarly note) */
+.polaroid[data-tip] { cursor: help; }
+.polaroid[data-tip]::before {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(250px, 70vw);
+  background: var(--ink);
+  color: var(--cream-dim);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  line-height: 1.65;
+  text-align: left;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(212, 169, 92, 0.45);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 60;
+}
+.polaroid[data-tip]:hover::before { opacity: 1; }
 
 .photo-row {
   display: flex;
