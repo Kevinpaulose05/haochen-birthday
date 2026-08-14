@@ -21,15 +21,20 @@ const SCENES = [
   "scene-portraits",
   "scene-promotion",
   "scene-fishing",
-  "scene-poker",
   "scene-parents",
   "scene-valentine",
+  "scene-poker",
   "scene-family",
   "scene-finale",
 ];
 
 let current = 0;
 let maxVisited = 0;
+let skipTimer = null;
+
+// the two games get a quiet escape hatch, but only after she's had a
+// few seconds to actually try them
+const SKIPPABLE = { "scene-fishing": "fishing-skip", "scene-poker": "poker-skip" };
 
 const progressEl = document.getElementById("progress");
 SCENES.forEach((_, idx) => {
@@ -59,6 +64,14 @@ function showScene(i) {
     f.classList.toggle("current", idx === i);
     f.classList.toggle("visitable", idx <= maxVisited && idx !== i);
   });
+  clearTimeout(skipTimer);
+  document.querySelectorAll(".skip-btn").forEach((b) => b.classList.remove("show"));
+  if (SKIPPABLE[SCENES[i]]) {
+    skipTimer = setTimeout(
+      () => document.getElementById(SKIPPABLE[SCENES[i]]).classList.add("show"),
+      5000
+    );
+  }
   if (SCENES[i] === "scene-paintings") initPaintings();
   if (SCENES[i] === "scene-gem") initGem();
   if (SCENES[i] === "scene-fishing") initFishing();

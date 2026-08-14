@@ -26,11 +26,14 @@ Then open http://localhost:8123
 9. **The gem** — tap-through: capable / badass / confident / quick-witted / well-spoken / stylish / dripped out / kind
 10. **The promotion** — her new business card (Registered Investment Advisor), recreated in HTML
 11. **The Potato Fishing Derby** — tap-to-cast pond game; catch 5 potatoes
-12. **Poker night** — one full hand of Texas hold'em vs Kevin and Valentine (blinds, flop, turn, river), replayable
-13. **Parents** — the thank-you for being there through everything
-14. **Valentine & co.** — Valentine, Doobie, Abby, Cali, DeeDee
+12. **Parents** — the thank-you for being there through everything
+13. **Valentine & co.** — Valentine, Doobie, Abby, Cali, DeeDee
+14. **Poker night** — one full hand of Texas hold'em vs Kevin and Valentine (blinds, flop, turn, river), replayable
 15. **Two worlds collide** — her mom, Esther & Vincent, his parents
 16. **Finale** — crack the two boiled eggs → 生日快乐 + confetti + portfolio link
+
+Both games show a small "skip" link after 5 seconds, in case she'd rather
+move on than finish them.
 
 ## ✏️ One thing to verify before showing her
 

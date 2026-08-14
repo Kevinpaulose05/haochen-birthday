@@ -150,6 +150,19 @@ h2 {
 .btn.ghost { opacity: 0.6; font-size: 0.68rem; padding: 0.6rem 1.4rem; margin-top: 1.2rem; }
 .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
 
+/* quiet escape hatch on the two games, revealed after a few seconds */
+.skip-btn {
+  display: none;
+  margin-top: 1.1rem;
+  padding: 0.4rem 1rem;
+  font-size: 0.56rem;
+  letter-spacing: 0.2em;
+  opacity: 0.35;
+  border-color: rgba(243, 234, 217, 0.18);
+}
+.skip-btn.show { display: inline-block; animation: fadeUp 0.7s ease both; }
+.skip-btn:hover { opacity: 0.9; transform: none; box-shadow: none; }
+
 /* ---------- back button ---------- */
 
 #back-btn {
