@@ -16,7 +16,7 @@ Then open http://localhost:8123
 ## The journey
 
 1. **"Happy Birthday, Sheryl"** — government-name joke, struck through
-2. **刘昊晨** — her real name in Mandarin + three baby photos from China
+2. **刘昊辰** — her real name in Mandarin + three baby photos from China
 3. **Gate puzzle** — "what is our favorite thing to do every morning?" → *monkey backpack*
 4. **How it started** — first-met memories
 5. **The biriyani moment** — when Kevin fell in love + the Kerala banana-leaf photo
@@ -35,12 +35,10 @@ Then open http://localhost:8123
 Both games show a small "skip" link after 5 seconds, in case she'd rather
 move on than finish them.
 
-## ✏️ One thing to verify before showing her
+## ✏️ Editing
 
-1. **Her name characters** — `site/index.html` uses **刘昊晨**.
-   Verify these are her actual characters (Haochen has several possible spellings,
-   e.g. 浩辰 / 昊晨 / 浩晨) and correct if needed — also update the seal character
-   (`<span class="seal">晨</span>`) and the finale if you change it.
+Her name is **刘昊辰** — 辰 (the dragon branch), not 晨. It appears in the
+`hanzi` line and the seal in `site/index.html`.
 
 Copy lives in `site/index.html`; photo captions are inline there and in the
 `GEMS` list in `site/app.js` — tweak any line to make it more *you two*.
